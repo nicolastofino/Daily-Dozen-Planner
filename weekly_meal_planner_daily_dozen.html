@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Meal Planner — Daily Dozen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Karla:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#16241C;
+  --ink-soft:#233327;
+  --paper:#EDE6D3;
+  --paper-2:#F5F0E3;
+  --gold:#C68A2E;
+  --gold-deep:#8F5F17;
+  --berry:#7A2E3B;
+  --berry-deep:#54202A;
+  --sage:#5F7A5C;
+  --sage-deep:#3C523A;
+  --line: rgba(22,36,28,0.16);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--ink);font-family:'Karla',sans-serif;color:var(--paper);}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 60px;}
+
+.masthead{border-bottom:2px solid var(--gold);padding-bottom:20px;margin-bottom:28px;}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4vw,42px);margin:0 0 6px;color:var(--paper-2);}
+.sub{font-size:14px;color:#B9B3A0;max-width:640px;line-height:1.55;margin:0;}
+.sub a{color:var(--gold);}
+
+.grid-top{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;margin-bottom:28px;}
+@media(max-width:760px){.grid-top{grid-template-columns:1fr;}}
+
+.card{background:var(--ink-soft);border:1px solid var(--line);border-radius:4px;padding:20px 22px;}
+.card h2{font-family:'Fraunces',serif;font-weight:600;font-size:17px;margin:0 0 14px;color:var(--paper-2);}
+
+.plate-caption{font-size:12.5px;color:#B9B3A0;line-height:1.5;margin:12px 0 0;}
+.plate-caption em{color:var(--gold);font-style:normal;}
+
+.dozen-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+.dozen-list li{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;border-bottom:1px dashed var(--line);padding-bottom:6px;}
+.dozen-list .name{color:var(--paper-2);}
+.dozen-list .qty{font-family:'IBM Plex Mono',monospace;color:var(--gold);font-size:12px;}
+
+.day-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.day-btn{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.04em;padding:8px 14px;background:transparent;border:1px solid var(--line);color:#B9B3A0;cursor:pointer;border-radius:3px;}
+.day-btn.active{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:500;}
+.day-btn:hover:not(.active){border-color:var(--gold);color:var(--paper-2);}
+
+.day-panel{display:none;}
+.day-panel.active{display:block;}
+
+.day-layout{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;}
+@media(max-width:760px){.day-layout{grid-template-columns:1fr;}}
+
+.meal-row{margin-bottom:14px;}
+.meal-label{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--sage);margin-bottom:6px;display:block;}
+.meal-input{width:100%;min-height:44px;background:var(--ink);border:1px solid var(--line);border-radius:3px;padding:10px 12px;color:var(--paper-2);font-family:'Karla',sans-serif;font-size:14px;line-height:1.5;outline:none;}
+.meal-input:focus{border-color:var(--gold);}
+.meal-input:empty:before{content:attr(data-placeholder);color:#6b6a60;}
+
+.tracker-item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);}
+.tracker-name{font-size:13px;color:var(--paper-2);}
+.dots{display:flex;gap:5px;}
+.dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--sage);cursor:pointer;background:transparent;padding:0;}
+.dot.filled{background:var(--sage);border-color:var(--sage);}
+.dot.exercise{border-radius:2px;}
+
+.week-summary{margin-top:28px;}
+.week-summary h2{font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 16px;color:var(--paper-2);}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+.summary-card{background:var(--ink-soft);border:1px solid var(--line);border-radius:4px;padding:12px 14px;}
+.summary-card .label{font-size:12px;color:#B9B3A0;margin-bottom:6px;}
+.summary-card .bar-track{height:5px;background:var(--ink);border-radius:3px;overflow:hidden;margin-bottom:6px;}
+.summary-card .bar-fill{height:100%;background:var(--gold);}
+.summary-card .count{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--paper-2);}
+
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:#8a8878;line-height:1.6;}
+footer a{color:var(--gold);}
+
+.view-nav{display:flex;gap:8px;margin-bottom:26px;}
+.view-btn{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:10px 18px;background:transparent;border:1px solid var(--gold);color:var(--gold);cursor:pointer;border-radius:3px;}
+.view-btn.active{background:var(--gold);color:var(--ink);font-weight:500;}
+.view-panel{display:none;}
+.view-panel.active{display:block;}
+
+.recipe-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.filter-btn{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:6px 12px;background:transparent;border:1px solid var(--line);color:#B9B3A0;cursor:pointer;border-radius:3px;}
+.filter-btn.active{background:var(--sage);border-color:var(--sage);color:var(--paper-2);}
+
+.recipe-card{background:var(--ink-soft);border:1px solid var(--line);border-radius:4px;margin-bottom:12px;overflow:hidden;}
+.recipe-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;cursor:pointer;}
+.recipe-name{font-family:'Fraunces',serif;font-weight:600;font-size:16px;color:var(--paper-2);}
+.recipe-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin-top:4px;display:block;}
+.recipe-chevron{color:var(--gold);font-family:'IBM Plex Mono',monospace;font-size:14px;transition:transform .15s;}
+.recipe-card.open .recipe-chevron{transform:rotate(180deg);}
+.recipe-body{display:none;padding:0 18px 18px;}
+.recipe-card.open .recipe-body{display:block;}
+.recipe-cols{display:grid;grid-template-columns:1fr 1.4fr;gap:22px;}
+@media(max-width:700px){.recipe-cols{grid-template-columns:1fr;}}
+.recipe-cols h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--sage);margin:0 0 8px;}
+.recipe-cols ul, .recipe-cols ol{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--paper-2);}
+.recipe-cols li{margin-bottom:5px;}
+
+.add-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);}
+.add-row select{font-family:'Karla',sans-serif;font-size:12.5px;background:var(--ink);color:var(--paper-2);border:1px solid var(--line);border-radius:3px;padding:6px 8px;}
+.add-btn{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:var(--gold);color:var(--ink);border:none;border-radius:3px;padding:7px 14px;cursor:pointer;font-weight:500;}
+.add-btn:hover{background:var(--gold-deep);}
+.add-confirm{font-size:12px;color:var(--sage);display:none;}
+
+.shopping-block{margin-top:36px;}
+.shopping-block h2{font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 6px;color:var(--paper-2);}
+.shopping-note{font-size:12.5px;color:#B9B3A0;margin:0 0 18px;}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;}
+.shop-cat h3{font-family:'Fraunces',serif;font-size:14.5px;font-weight:600;color:var(--gold);margin:0 0 10px;}
+.shop-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;color:var(--paper-2);}
+.shop-item.checked{color:#6b6a60;text-decoration:line-through;}
+.shop-box{width:13px;height:13px;border:1.5px solid var(--sage);border-radius:2px;flex-shrink:0;margin-top:2px;}
+.shop-item.checked .shop-box{background:var(--sage);}
+
+@media(max-width:600px){
+  .wrap{padding:20px 14px 44px;}
+  .card{padding:16px 16px;}
+  .view-nav{flex-direction:column;}
+  .view-btn{width:100%;text-align:center;}
+  .day-nav{gap:5px;}
+  .day-btn{flex:1 1 auto;text-align:center;padding:9px 8px;}
+  .recipe-head{padding:14px;}
+  .recipe-body{padding:0 14px 14px;}
+  .add-row{flex-direction:column;align-items:stretch;}
+  .add-row select, .add-btn{width:100%;}
+  .add-confirm{text-align:center;}
+  .summary-grid{grid-template-columns:repeat(2,1fr);}
+  .shop-grid{grid-template-columns:1fr;}
+  .tracker-item{grid-template-columns:1fr auto;gap:6px;}
+  .dots{flex-wrap:wrap;justify-content:flex-end;}
+  h1{font-size:24px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <p class="eyebrow">Based on the Daily Dozen by NutritionFacts.org</p>
+    <h1>Weekly Meal Planner</h1>
+    <p class="sub">A guide for organizing your week's meals around the 12 food categories with the highest nutrient density, identified by Dr. Michael Greger. This is not a medical plan and does not replace guidance from a health or nutrition professional — see <a href="https://nutritionfacts.org/daily-dozen/" target="_blank" rel="noopener">nutritionfacts.org/daily-dozen</a>.</p>
+  </div>
+
+  <div class="view-nav">
+    <button class="view-btn active" id="btnViewPlanner">Weekly Planner</button>
+    <button class="view-btn" id="btnViewRecipes">Recipe Book &amp; Shopping List</button>
+  </div>
+
+  <div class="view-panel active" id="viewPlanner">
+
+  <div class="grid-top">
+    <div class="card">
+      <h2>The reference plate</h2>
+      <svg viewBox="0 0 260 200" width="100%" height="180" role="img" aria-label="Diagram of a plate divided into a quarter whole grains, a quarter legumes, and half vegetables, with fruit on the side">
+        <circle cx="100" cy="100" r="82" fill="none" stroke="#B9B3A0" stroke-width="1"/>
+        <path d="M100,100 L100,18 A82,82 0 0,1 158,42 Z" fill="none" stroke="var(--gold)" stroke-width="1.4"/>
+        <g>
+          <line x1="118" y1="38" x2="138" y2="30" stroke="var(--gold)" stroke-width="1"/>
+          <line x1="108" y1="30" x2="128" y2="20" stroke="var(--gold)" stroke-width="1"/>
+          <line x1="128" y1="46" x2="148" y2="38" stroke="var(--gold)" stroke-width="1"/>
+        </g>
+        <path d="M100,100 L158,42 A82,82 0 0,1 182,100 Z" fill="none" stroke="var(--berry)" stroke-width="1.4"/>
+        <g fill="var(--berry)">
+          <circle cx="140" cy="65" r="2.4"/><circle cx="150" cy="78" r="2.4"/><circle cx="160" cy="66" r="2.4"/>
+          <circle cx="145" cy="90" r="2.4"/><circle cx="158" cy="92" r="2.4"/>
+        </g>
+        <path d="M100,100 L182,100 A82,82 0 0,1 100,182 A82,82 0 0,1 18,100 Z" fill="none" stroke="var(--sage)" stroke-width="1.4"/>
+        <g stroke="var(--sage)" stroke-width="1" fill="none">
+          <path d="M60,120 q10,-14 24,-4 q-6,16 -24,4z"/>
+          <path d="M130,130 q12,-10 22,2 q-8,14 -22,-2z"/>
+          <path d="M85,150 q14,-8 20,6 q-10,12 -20,-6z"/>
+          <path d="M50,90 q12,-6 18,6 q-8,10 -18,-6z"/>
+        </g>
+        <path d="M100,100 L18,100 A82,82 0 0,1 100,18 Z" fill="none" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="0"/>
+        <ellipse cx="200" cy="160" rx="14" ry="10" fill="none" stroke="var(--berry)" stroke-width="1.2" transform="rotate(-20 200 160)"/>
+        <ellipse cx="212" cy="150" rx="10" ry="7" fill="none" stroke="var(--berry)" stroke-width="1.2" transform="rotate(15 212 150)"/>
+      </svg>
+      <p class="plate-caption"><em>Half</em> vegetables · <em>a quarter</em> legumes · <em>a quarter</em> whole grains, with fruit on the side — the proportion Dr. Greger himself describes for visualizing a balanced plate.</p>
+    </div>
+
+    <div class="card">
+      <h2>The 12 categories (Daily Dozen)</h2>
+      <ul class="dozen-list" id="legend"></ul>
+    </div>
+  </div>
+
+  <div class="day-nav" id="dayNav"></div>
+  <div id="dayPanels"></div>
+
+  <div class="week-summary">
+    <h2>Weekly summary</h2>
+    <div class="summary-grid" id="weekSummary"></div>
+  </div>
+
+  </div>
+
+  <div class="view-panel" id="viewRecipes">
+
+    <div class="recipe-filter" id="recipeFilter"></div>
+    <div id="recipeList"></div>
+
+    <div class="shopping-block">
+      <h2>Weekly shopping list</h2>
+      <p class="shopping-note">Approximate quantities for one person over 7 days, based on the suggested menu. Check items off as you get them — checkmarks are saved only while this tab stays open.</p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+
+  </div>
+
+  <footer>
+    Categories, proportions, and recipes adapted from Dr. Michael Greger's Daily Dozen approach, NutritionFacts.org. Recipes are original creations. Data in this tool is saved only while this tab stays open. People who are pregnant, nursing, or have specific nutritional needs should consult a health professional.
+  </footer>
+
+</div>
+
+<script>
+const CATEGORIES = [
+  {id:'beans', name:'Beans', target:3},
+  {id:'berries', name:'Berries', target:1},
+  {id:'fruits', name:'Other fruits', target:3},
+  {id:'crucifers', name:'Cruciferous vegetables', target:1},
+  {id:'greens', name:'Greens', target:2},
+  {id:'otherveg', name:'Other vegetables', target:2},
+  {id:'flax', name:'Flaxseeds', target:1},
+  {id:'nuts', name:'Nuts', target:1},
+  {id:'spices', name:'Spices (turmeric, etc.)', target:1},
+  {id:'grains', name:'Whole grains', target:3},
+  {id:'water', name:'Water (glasses)', target:5},
+  {id:'exercise', name:'Exercise', target:1}
+];
+
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const MEALS = ['Breakfast','Lunch','Dinner','Snack'];
+
+const state = {};
+DAYS.forEach(d=>{
+  state[d] = { meals:{}, counts:{} };
+  MEALS.forEach(m=>state[d].meals[m]='');
+  CATEGORIES.forEach(c=>state[d].counts[c.id]=0);
+});
+
+const legend = document.getElementById('legend');
+CATEGORIES.forEach(c=>{
+  const li = document.createElement('li');
+  li.innerHTML = `<span class="name">${c.name}</span><span class="qty">${c.target}${c.id==='water'?' glasses':'/day'}</span>`;
+  legend.appendChild(li);
+});
+
+const dayNav = document.getElementById('dayNav');
+const dayPanels = document.getElementById('dayPanels');
+
+DAYS.forEach((day, idx)=>{
+  const btn = document.createElement('button');
+  btn.className = 'day-btn' + (idx===0 ? ' active':'');
+  btn.textContent = day;
+  btn.onclick = ()=>selectDay(day);
+  dayNav.appendChild(btn);
+
+  const panel = document.createElement('div');
+  panel.className = 'day-panel' + (idx===0 ? ' active':'');
+  panel.id = 'panel-'+day;
+
+  const mealsHtml = MEALS.map(m=>`
+    <div class="meal-row">
+      <span class="meal-label">${m}</span>
+      <div class="meal-input" contenteditable="true" data-day="${day}" data-meal="${m}" data-placeholder="Type here..."></div>
+    </div>
+  `).join('');
+
+  const trackerHtml = CATEGORIES.map(c=>`
+    <div class="tracker-item">
+      <span class="tracker-name">${c.name}</span>
+      <div class="dots" data-day="${day}" data-cat="${c.id}">
+        ${Array.from({length:c.target}).map((_,i)=>`<button class="dot${c.id==='exercise'?' exercise':''}" data-idx="${i}" aria-label="${c.name} ${i+1}"></button>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  panel.innerHTML = `
+    <div class="day-layout">
+      <div class="card">
+        <h2>Meals — ${day}</h2>
+        ${mealsHtml}
+      </div>
+      <div class="card">
+        <h2>Daily Dozen for the day</h2>
+        ${trackerHtml}
+      </div>
+    </div>
+  `;
+  dayPanels.appendChild(panel);
+});
+
+const RECIPES = [
+  { id:"avena", nombre:"Overnight oats with berries and flaxseed", tipo:"Breakfast",
+    ingredientes:["1 cup rolled oats","1 cup unsweetened plant-based milk (almond or soy)","1 tablespoon ground flaxseed","1 cup mixed berries (strawberries, blueberries)","1 teaspoon cinnamon"],
+    pasos:["Mix the oats, plant-based milk, flaxseed, and cinnamon in a jar with a lid.","Refrigerate for at least 4 hours or overnight.","Serve cold, topped with the berries."],
+    categorias:{berries:1, flax:1, grains:1, spices:1} },
+  { id:"batido", nombre:"Tropical green smoothie", tipo:"Breakfast",
+    ingredientes:["2 cups fresh spinach","1 ripe banana","1 cup pineapple chunks","1 cup unsweetened plant-based milk","1 tablespoon ground flaxseed"],
+    pasos:["Place all ingredients in the blender.","Blend until smooth.","Serve immediately."],
+    categorias:{greens:1, fruits:2, flax:1} },
+  { id:"tostadas", nombre:"Avocado toast with mashed chickpeas", tipo:"Breakfast",
+    ingredientes:["4 slices whole-grain bread","1 ripe avocado","1 cup cooked chickpeas","Juice of 1 lemon","Black pepper to taste"],
+    pasos:["Toast the whole-grain bread.","Mash the avocado and chickpeas together with the lemon juice.","Spread over the toast and season with pepper."],
+    categorias:{beans:1, grains:1} },
+  { id:"bowlquinoa", nombre:"Quinoa bowl with chickpeas and roasted vegetables", tipo:"Lunch",
+    ingredientes:["1 cup raw quinoa","1 cup cooked chickpeas","2 cups chopped broccoli","1 medium sweet potato, cubed","2 tablespoons tahini","Juice of 1 lemon"],
+    pasos:["Cook the quinoa according to package instructions.","Roast the broccoli and sweet potato at 400°F (200°C) for 20-25 minutes.","Assemble the bowl with the quinoa, roasted vegetables, and chickpeas.","Mix the tahini with lemon juice and a little water, and drizzle on top."],
+    categorias:{beans:1, grains:1, crucifers:1, otherveg:1} },
+  { id:"ensaladalentejas", nombre:"Lentil salad with spinach and citrus", tipo:"Lunch",
+    ingredientes:["1 cup cooked lentils","3 cups fresh spinach","1 orange, segmented","1/4 cup chopped walnuts","2 tablespoons olive oil","1 tablespoon balsamic vinegar"],
+    pasos:["Mix the spinach, lentils, and orange segments in a bowl.","Add the chopped walnuts.","Dress with the olive oil and balsamic vinegar before serving."],
+    categorias:{beans:1, greens:1, fruits:1, nuts:1} },
+  { id:"sopafrijoles", nombre:"Black bean and sweet potato soup", tipo:"Lunch",
+    ingredientes:["1 cup cooked black beans","1 medium sweet potato, cubed","1 chopped onion","2 cloves garlic","1 cup crushed tomato","1 teaspoon cumin"],
+    pasos:["Sauté the onion and garlic in a pot with a little water or vegetable broth.","Add the sweet potato, tomato, and cumin, and cover with water or vegetable broth.","Cook 15-20 minutes until the sweet potato is tender.","Add the black beans and cook 5 more minutes."],
+    categorias:{beans:1, otherveg:1, spices:1} },
+  { id:"curry", nombre:"Chickpea and cauliflower curry with brown rice", tipo:"Dinner",
+    ingredientes:["1 cup cooked chickpeas","2 cups cauliflower florets","1 cup light coconut milk","1 tablespoon curry powder","1 teaspoon turmeric","1 cup raw brown rice"],
+    pasos:["Cook the brown rice according to package instructions.","In a pot, sauté the curry powder and turmeric for a few seconds with a little water.","Add the cauliflower, chickpeas, and coconut milk, and cook 15 minutes over medium heat.","Serve over the brown rice."],
+    categorias:{beans:1, crucifers:1, grains:1, spices:1} },
+  { id:"chili", nombre:"Three-bean chili with corn", tipo:"Dinner",
+    ingredientes:["1/2 cup cooked black beans","1/2 cup cooked kidney beans","1/2 cup cooked chickpeas","1 cup corn","1 cup crushed tomato","1 teaspoon smoked paprika"],
+    pasos:["Combine all the beans, corn, and crushed tomato in a pot.","Add the smoked paprika and a little water if needed.","Cook over medium heat 15-20 minutes, stirring occasionally."],
+    categorias:{beans:1, otherveg:1, spices:1} },
+  { id:"pasta", nombre:"Whole-grain pasta with broccoli, tomato, and walnuts", tipo:"Dinner",
+    ingredientes:["7 oz (200 g) whole-grain pasta","2 cups chopped broccoli","1 cup cherry tomatoes","1/4 cup chopped walnuts","2 cloves garlic","2 tablespoons olive oil"],
+    pasos:["Cook the pasta according to package instructions, adding the broccoli for the last 3 minutes of cooking.","In a pan, sauté the garlic and cherry tomatoes in the olive oil.","Toss the drained pasta and broccoli with the sauté and walnuts."],
+    categorias:{grains:1, crucifers:1, otherveg:1, nuts:1} },
+  { id:"hummus", nombre:"Beet hummus with raw vegetables", tipo:"Snack",
+    ingredientes:["1 small beet, cooked","1 cup cooked chickpeas","2 tablespoons tahini","Juice of 1 lemon","Carrot and celery sticks, for serving"],
+    pasos:["Process the beet, chickpeas, tahini, and lemon juice until smooth.","Serve with carrot and celery sticks."],
+    categorias:{beans:1, otherveg:1} },
+  { id:"mixfrutos", nombre:"Nut and dried fruit mix", tipo:"Snack",
+    ingredientes:["1/4 cup almonds","1/4 cup walnuts","2 tablespoons pumpkin seeds","1/4 cup dried cranberries, no added sugar"],
+    pasos:["Combine all ingredients in a container.","Store in an airtight jar for the week."],
+    categorias:{nuts:1, fruits:1} },
+  { id:"panqueques", nombre:"Oat and banana pancakes", tipo:"Breakfast",
+    ingredientes:["1 cup rolled oats","2 ripe bananas","1 cup unsweetened plant-based milk","1 teaspoon cinnamon","1 tablespoon ground flaxseed"],
+    pasos:["Blend all ingredients until smooth.","Cook small portions in a nonstick pan, 2-3 minutes per side.","Serve with fresh berries to taste."],
+    categorias:{grains:1, fruits:1, flax:1, spices:1} },
+  { id:"yogurbowl", nombre:"Plant-based yogurt bowl with granola and fruit", tipo:"Breakfast",
+    ingredientes:["1 cup unsweetened soy or coconut yogurt","1/4 cup whole-grain granola","1 cup chopped fruit (apple, kiwi)","1 tablespoon chia seeds"],
+    pasos:["Place the yogurt in a bowl.","Add the granola and chopped fruit.","Sprinkle the chia seeds on top."],
+    categorias:{fruits:1, grains:1} },
+  { id:"wraphummus", nombre:"Hummus, quinoa, and vegetable wrap", tipo:"Lunch",
+    ingredientes:["2 whole-grain tortillas","1/2 cup hummus","1 cup cooked quinoa","1 cup crunchy vegetables (lettuce, shredded carrot, cucumber)","1/4 cup cooked chickpeas"],
+    pasos:["Spread the hummus over the whole-grain tortillas.","Fill with the quinoa, vegetables, and chickpeas.","Roll tightly and cut in half."],
+    categorias:{beans:1, grains:1, otherveg:1} },
+  { id:"ensaladamed", nombre:"Mediterranean chickpea, tomato, and cucumber salad", tipo:"Lunch",
+    ingredientes:["1 cup cooked chickpeas","1 cup chopped tomato","1 cup chopped cucumber","1/4 cup chopped red onion","2 tablespoons olive oil","Juice of 1 lemon","Fresh parsley to taste"],
+    pasos:["Mix the chickpeas, tomato, cucumber, and onion in a bowl.","Dress with the olive oil and lemon juice.","Let sit for 10 minutes and sprinkle with parsley before serving."],
+    categorias:{beans:1, otherveg:1} },
+  { id:"tacoslentejas", nombre:"Lentil and roasted cauliflower tacos", tipo:"Dinner",
+    ingredientes:["1 cup cooked lentils","2 cups cauliflower florets","8 small corn tortillas","1 avocado","Spices to taste (cumin, paprika, chili powder)"],
+    pasos:["Roast the cauliflower with the spices at 400°F (200°C) for 20 minutes.","Warm the lentils with the same spices.","Assemble the tacos with the lentils, roasted cauliflower, and avocado."],
+    categorias:{beans:1, crucifers:1, grains:1, spices:1} },
+  { id:"berenjenarellena", nombre:"Baked eggplant stuffed with quinoa and chickpeas", tipo:"Dinner",
+    ingredientes:["2 medium eggplants","1 cup cooked quinoa","1 cup cooked chickpeas","1 cup chopped tomato","Spices to taste (oregano, paprika)"],
+    pasos:["Cut the eggplants in half and scoop out slightly. Bake 15 minutes at 400°F (200°C).","Mix the quinoa, chickpeas, tomato, and spices.","Fill the eggplants with the mixture and bake 20 more minutes."],
+    categorias:{otherveg:1, grains:1, beans:1, spices:1} },
+  { id:"bolitasenergeticas", nombre:"Date and oat energy bites", tipo:"Snack",
+    ingredientes:["1 cup pitted dates","1 cup rolled oats","2 tablespoons cocoa powder","2 tablespoons sunflower seeds"],
+    pasos:["Process the dates into a paste.","Mix with the oats, cocoa, and sunflower seeds.","Form small balls and refrigerate for 30 minutes."],
+    categorias:{grains:1, fruits:1} },
+  { id:"edamame", nombre:"Steamed edamame with sea salt and lemon", tipo:"Snack",
+    ingredientes:["2 cups edamame in pods","Sea salt to taste","Juice of 1/2 lemon"],
+    pasos:["Steam the edamame for 5 minutes.","Drain and season with sea salt and lemon juice."],
+    categorias:{beans:1} }
+];
+
+const SHOPPING = {
+  "Legumes": ["Cooked chickpeas — 6 cups (or 4 cans, 15 oz each)","Cooked lentils — 1 cup (or 1 can, 15 oz)","Cooked black beans — 2 cups (or 2 cans, 15 oz each)","Cooked kidney beans — 1/2 cup (or 1 can, 15 oz)"],
+  "Vegetables": ["Fresh spinach — 2 large bags","Broccoli — 3 heads","Cauliflower — 1 large head","Sweet potato — 3 medium","Beet — 2 small","Onion — 2","Garlic — 1 head","Carrot and celery — for serving","Cherry tomatoes — 2 cups","Corn — 2 cups"],
+  "Fruits": ["Mixed berries — 3 cups","Banana — 2","Pineapple chunks — 2 cups","Avocado — 2","Orange — 2","Lemons — 4","Dried cranberries, no added sugar — 1/4 cup"],
+  "Whole grains and bread": ["Rolled oats — 1 cup","Whole-grain bread — 4 slices","Raw quinoa — 1 cup","Raw brown rice — 1 cup","Whole-grain pasta — 7 oz (200 g)"],
+  "Nuts, seeds, and healthy fats": ["Ground flaxseed — 3 tablespoons","Tahini — 4 tablespoons","Walnuts — 1 cup","Almonds — 1/4 cup","Pumpkin seeds — 2 tablespoons","Olive oil — as needed"],
+  "Spices, condiments, and other": ["Cinnamon","Curry powder","Turmeric","Cumin","Smoked paprika","Balsamic vinegar","Unsweetened plant-based milk — 2 cups","Light coconut milk — 1 cup","Crushed tomato — 2 cups"]
+};
+
+const btnViewPlanner = document.getElementById('btnViewPlanner');
+const btnViewRecipes = document.getElementById('btnViewRecipes');
+const viewPlanner = document.getElementById('viewPlanner');
+const viewRecipes = document.getElementById('viewRecipes');
+
+btnViewPlanner.onclick = ()=>switchView('planner');
+btnViewRecipes.onclick = ()=>switchView('recipes');
+
+function switchView(view){
+  btnViewPlanner.classList.toggle('active', view==='planner');
+  btnViewRecipes.classList.toggle('active', view==='recipes');
+  viewPlanner.classList.toggle('active', view==='planner');
+  viewRecipes.classList.toggle('active', view==='recipes');
+}
+
+const recipeTypes = ['All','Breakfast','Lunch','Dinner','Snack'];
+const recipeFilter = document.getElementById('recipeFilter');
+let activeFilter = 'All';
+recipeTypes.forEach(t=>{
+  const b = document.createElement('button');
+  b.className = 'filter-btn' + (t==='All' ? ' active':'');
+  b.textContent = t;
+  b.onclick = ()=>{ activeFilter = t; renderRecipes(); Array.from(recipeFilter.children).forEach(c=>c.classList.toggle('active', c===b)); };
+  recipeFilter.appendChild(b);
+});
+
+const recipeList = document.getElementById('recipeList');
+
+function renderRecipes(){
+  recipeList.innerHTML = '';
+  RECIPES.filter(r=> activeFilter==='All' || r.tipo===activeFilter).forEach(r=>{
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+
+    const dayOptions = DAYS.map(d=>`<option value="${d}">${d}</option>`).join('');
+    const mealOptions = MEALS.map(m=>`<option value="${m}" ${m===r.tipo?'selected':''}>${m}</option>`).join('');
+
+    card.innerHTML = `
+      <div class="recipe-head">
+        <div>
+          <span class="recipe-name">${r.nombre}</span>
+          <span class="recipe-tag">${r.tipo}</span>
+        </div>
+        <span class="recipe-chevron">&#9662;</span>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-cols">
+          <div>
+            <h4>Ingredients</h4>
+            <ul>${r.ingredientes.map(i=>`<li>${i}</li>`).join('')}</ul>
+          </div>
+          <div>
+            <h4>Instructions</h4>
+            <ol>${r.pasos.map(p=>`<li>${p}</li>`).join('')}</ol>
+          </div>
+        </div>
+        <div class="add-row">
+          <select class="sel-day">${dayOptions}</select>
+          <select class="sel-meal">${mealOptions}</select>
+          <button class="add-btn">Add to plan</button>
+          <span class="add-confirm">Added &check;</span>
+        </div>
+      </div>
+    `;
+
+    card.querySelector('.recipe-head').onclick = ()=> card.classList.toggle('open');
+    card.querySelector('.add-btn').onclick = ()=>{
+      const day = card.querySelector('.sel-day').value;
+      const meal = card.querySelector('.sel-meal').value;
+      state[day].meals[meal] = r.nombre;
+      const mealTarget = document.querySelector(`.meal-input[data-day="${day}"][data-meal="${meal}"]`);
+      if(mealTarget) mealTarget.textContent = r.nombre;
+
+      Object.entries(r.categorias || {}).forEach(([catId, amount])=>{
+        const cat = CATEGORIES.find(c=>c.id===catId);
+        if(!cat) return;
+        state[day].counts[catId] = Math.min(cat.target, state[day].counts[catId] + amount);
+        const dotsEl = document.querySelector(`.dots[data-day="${day}"][data-cat="${catId}"]`);
+        if(dotsEl) renderDots(dotsEl, state[day].counts[catId]);
+      });
+      renderSummary();
+
+      const confirm = card.querySelector('.add-confirm');
+      confirm.style.display = 'inline';
+      setTimeout(()=> confirm.style.display = 'none', 1800);
+    };
+
+    recipeList.appendChild(card);
+  });
+}
+renderRecipes();
+
+const shopGrid = document.getElementById('shopGrid');
+Object.entries(SHOPPING).forEach(([cat, items])=>{
+  const col = document.createElement('div');
+  col.className = 'shop-cat';
+  col.innerHTML = `<h3>${cat}</h3>` + items.map(it=>`
+    <div class="shop-item"><span class="shop-box"></span><span>${it}</span></div>
+  `).join('');
+  shopGrid.appendChild(col);
+});
+shopGrid.addEventListener('click', e=>{
+  const item = e.target.closest('.shop-item');
+  if(item) item.classList.toggle('checked');
+});
+
+function selectDay(day){
+  document.querySelectorAll('.day-btn').forEach(b=>b.classList.toggle('active', b.textContent===day));
+  document.querySelectorAll('.day-panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+day));
+}
+
+dayPanels.addEventListener('input', e=>{
+  if(e.target.classList.contains('meal-input')){
+    const {day, meal} = e.target.dataset;
+    state[day].meals[meal] = e.target.textContent;
+  }
+});
+
+dayPanels.addEventListener('click', e=>{
+  if(e.target.classList.contains('dot')){
+    const dotsEl = e.target.parentElement;
+    const {day, cat} = dotsEl.dataset;
+    const idx = Number(e.target.dataset.idx);
+    const current = state[day].counts[cat];
+    state[day].counts[cat] = (idx < current) ? idx : idx+1;
+    renderDots(dotsEl, state[day].counts[cat]);
+    renderSummary();
+  }
+});
+
+function renderDots(dotsEl, count){
+  Array.from(dotsEl.children).forEach((dot,i)=>{
+    dot.classList.toggle('filled', i < count);
+  });
+}
+
+function renderSummary(){
+  const summary = document.getElementById('weekSummary');
+  summary.innerHTML = '';
+  CATEGORIES.forEach(c=>{
+    const total = DAYS.reduce((sum,d)=>sum + state[d].counts[c.id], 0);
+    const weekTarget = c.target * 7;
+    const pct = Math.min(100, Math.round((total/weekTarget)*100));
+    const card = document.createElement('div');
+    card.className = 'summary-card';
+    card.innerHTML = `
+      <div class="label">${c.name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="count">${total} / ${weekTarget}</div>
+    `;
+    summary.appendChild(card);
+  });
+}
+
+renderSummary();
+</script>
+</body>
+</html>
